@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐯 自律老虎机</title>
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --card: #16213e;
+    --gold: #f0c040;
+    --gold-dark: #c09020;
+    --text: #e0e0e0;
+    --text-secondary: #a0a0b0;
+    --accent: #e94560;
+    --accent-green: #4caf84;
+    --reel-bg: #0f0f1a;
+    --btn-work: #4a90d9;
+    --btn-stop: #e94560;
+    --btn-slot: #f0c040;
+    --border: #2a2a4a;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    --radius: 16px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    background-image:
+      radial-gradient(ellipse at 50% 0%, rgba(240,192,64,0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 100%, rgba(233,69,96,0.05) 0%, transparent 50%);
+  }
+
+  .container {
+    width: 100%;
+    max-width: 460px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* ========== 头部 ========== */
+  .header {
+    text-align: center;
+  }
+  .header .icon {
+    font-size: 48px;
+    display: block;
+    animation: bounce 2s ease-in-out infinite;
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  .header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--gold), #ff8c42);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-top: 4px;
+    letter-spacing: 2px;
+  }
+  .header .subtitle {
+    font-size: 13px;
+    color: var(--text-secondary);
+    letter-spacing: 4px;
+  }
+
+  /* ========== 积分栏 ========== */
+  .points-bar {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+  }
+  .points-bar .label {
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+  .points-bar .value {
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--gold);
+    text-shadow: 0 0 20px rgba(240,192,64,0.3);
+  }
+  .points-bar .unit {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-left: 4px;
+  }
+  .points-bar .total-min {
+    font-size: 12px;
+    color: var(--text-secondary);
+    text-align: right;
+  }
+
+  /* ========== 卡片通用 ========== */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .dot.working { background: #4caf84; animation: pulse 1.2s ease-in-out infinite; }
+  .dot.idle { background: #666; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 6px #4caf84; }
+    50% { opacity: 0.4; box-shadow: 0 0 2px #4caf84; }
+  }
+
+  /* ========== 工作计时区 ========== */
+  .timer-display {
+    text-align: center;
+    font-size: 56px;
+    font-weight: 300;
+    font-family: 'Cascadia Code', 'Fira Code', 'Courier New', monospace;
+    letter-spacing: 4px;
+    color: var(--text);
+    margin: 12px 0;
+  }
+  .timer-display.working {
+    color: #4caf84;
+    text-shadow: 0 0 30px rgba(76,175,132,0.2);
+  }
+  .work-buttons {
+    display: flex;
+    gap: 12px;
+  }
+  .btn {
+    flex: 1;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: 1px;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn:active {
+    transform: scale(0.96);
+  }
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+  .btn-start {
+    background: var(--btn-work);
+    color: white;
+    box-shadow: 0 4px 16px rgba(74,144,217,0.3);
+  }
+  .btn-start:hover:not(:disabled) {
+    box-shadow: 0 6px 24px rgba(74,144,217,0.5);
+    transform: translateY(-1px);
+  }
+  .btn-stop {
+    background: var(--btn-stop);
+    color: white;
+    box-shadow: 0 4px 16px rgba(233,69,96,0.3);
+  }
+  .btn-stop:hover:not(:disabled) {
+    box-shadow: 0 6px 24px rgba(233,69,96,0.5);
+    transform: translateY(-1px);
+  }
+  .session-info {
+    text-align: center;
+    margin-top: 12px;
+    font-size: 14px;
+    color: var(--accent-green);
+    min-height: 20px;
+    font-weight: 500;
+  }
+
+  /* ========== 老虎机区域 ========== */
+  .slot-machine {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+  .reels {
+    display: flex;
+    gap: 10px;
+    perspective: 600px;
+  }
+  .reel {
+    width: 100px;
+    height: 100px;
+    background: var(--reel-bg);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.5);
+  }
+  .reel.spinning {
+    border-color: var(--gold);
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.5), 0 0 20px rgba(240,192,64,0.3);
+  }
+  .reel.spinning .reel-strip {
+    filter: blur(1.5px);
+  }
+  .reel.stopped {
+    border-color: var(--gold-dark);
+    animation: reelStop 0.35s ease;
+  }
+  @keyframes reelStop {
+    0% { transform: scale(1.06); }
+    50% { transform: scale(0.94); }
+    100% { transform: scale(1); }
+  }
+  .reel.winner {
+    border-color: var(--accent-green) !important;
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.5), 0 0 28px rgba(76,175,132,0.5) !important;
+  }
+
+  /* 滚动条（纵向图标队列） */
+  .reel-strip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    will-change: transform;
+  }
+  .reel-cell {
+    width: 100%;
+    height: 100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 52px;
+    line-height: 1;
+  }
+
+  /* 遮罩：上下渐变暗，突出中间 */
+  .reel::before,
+  .reel::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 22px;
+    z-index: 2;
+    pointer-events: none;
+    border-radius: 16px;
+  }
+  .reel::before {
+    top: 0;
+    background: linear-gradient(to bottom, rgba(15,15,26,0.95), transparent);
+  }
+  .reel::after {
+    bottom: 0;
+    background: linear-gradient(to top, rgba(15,15,26,0.95), transparent);
+  }
+
+  .cost-info {
+    font-size: 13px;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .cost-info .cost {
+    color: var(--gold);
+    font-weight: 700;
+    font-size: 16px;
+  }
+
+  .btn-spin {
+    width: 100%;
+    padding: 16px;
+    border: none;
+    border-radius: 14px;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    background: linear-gradient(135deg, var(--gold), #e6a800);
+    color: #1a1a2e;
+    letter-spacing: 2px;
+    box-shadow: 0 6px 24px rgba(240,192,64,0.35);
+    transition: all 0.2s ease;
+  }
+  .btn-spin:hover:not(:disabled) {
+    box-shadow: 0 8px 32px rgba(240,192,64,0.55);
+    transform: translateY(-2px);
+  }
+  .btn-spin:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+  .btn-spin:disabled {
+    background: #444;
+    color: #888;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  /* ========== 结果提示区 ========== */
+  .result-area {
+    text-align: center;
+    min-height: 60px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .result-msg {
+    font-size: 16px;
+    font-weight: 600;
+    padding: 8px 20px;
+    border-radius: 20px;
+    animation: fadeInUp 0.4s ease;
+  }
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .result-win {
+    background: rgba(76,175,132,0.15);
+    color: var(--accent-green);
+  }
+  .result-lose {
+    background: rgba(160,160,176,0.1);
+    color: var(--text-secondary);
+  }
+  .result-bigwin {
+    background: rgba(240,192,64,0.15);
+    color: var(--gold);
+    font-size: 18px;
+    animation: bigPulse 0.6s ease;
+  }
+  @keyframes bigPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
+
+  /* ========== 奖励表（折叠） ========== */
+  .reward-table-toggle {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 8px;
+    user-select: none;
+    opacity: 0.6;
+    transition: opacity 0.2s;
+  }
+  .reward-table-toggle:hover { opacity: 1; }
+  .reward-table {
+    display: none;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.8;
+  }
+  .reward-table.show { display: block; }
+  .reward-table .tier {
+    color: var(--gold);
+    font-weight: 600;
+    margin-top: 4px;
+  }
+
+  /* ========== 响应式 ========== */
+  @media (max-width: 500px) {
+    .container { gap: 14px; }
+    .header .icon { font-size: 36px; }
+    .header h1 { font-size: 24px; }
+    .points-bar .value { font-size: 28px; }
+    .timer-display { font-size: 44px; }
+    .reel { width: 80px; height: 80px; }
+    .reel-cell { height: 80px; font-size: 40px; }
+    .btn { font-size: 14px; padding: 10px 16px; }
+    .btn-spin { font-size: 16px; padding: 14px; }
+  }
+
+  /* ========== 粒子特效（中奖时） ========== */
+  .particle {
+    position: fixed;
+    pointer-events: none;
+    font-size: 24px;
+    animation: particleFly 1.2s ease-out forwards;
+    z-index: 1000;
+  }
+  @keyframes particleFly {
+    0% { opacity: 1; transform: translate(0, 0) scale(1); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.3); }
+  }
+
+  /* ========== 设置按钮 ========== */
+  .btn-settings {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 18px;
+    cursor: pointer;
+    color: var(--text-secondary);
+    transition: all 0.2s ease;
+    z-index: 10;
+  }
+  .btn-settings:hover {
+    color: var(--gold);
+    border-color: var(--gold-dark);
+    background: rgba(240,192,64,0.08);
+  }
+
+  /* ========== 设置弹窗 ========== */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 999;
+    justify-content: center;
+    align-items: center;
+    backdrop-filter: blur(3px);
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    width: 90%;
+    max-width: 380px;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.6);
+    animation: modalIn 0.25s ease;
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.9) translateY(20px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .modal h3 {
+    font-size: 18px;
+    margin-bottom: 20px;
+    text-align: center;
+    color: var(--gold);
+  }
+  .modal .form-group {
+    margin-bottom: 16px;
+  }
+  .modal label {
+    display: block;
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+  .modal input {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 16px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .modal input:focus {
+    border-color: var(--gold);
+  }
+  .modal .hint {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: 4px;
+  }
+  .modal-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .btn-cancel {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-cancel:hover { background: rgba(255,255,255,0.05); }
+  .btn-save {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 10px;
+    background: var(--gold);
+    color: #1a1a2e;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-save:hover { background: #e6a800; }
+
+  /* ========== 积分变化动画 ========== */
+  .points-pop {
+    position: absolute;
+    font-weight: 700;
+    font-size: 20px;
+    pointer-events: none;
+    animation: popUp 1.5s ease-out forwards;
+  }
+  @keyframes popUp {
+    0% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-40px); }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ===== 头部 ===== -->
+  <div class="header" style="position:relative;">
+    <span class="icon">🐯</span>
+    <h1>自律老虎机</h1>
+    <div class="subtitle">专注工作 · 攒分抽奖</div>
+    <button class="btn-settings" onclick="openSettings()" title="设置">⚙️</button>
+  </div>
+
+  <!-- ===== 积分栏 ===== -->
+  <div class="points-bar" id="pointsBar">
+    <div>
+      <div class="label">当前积分</div>
+      <div style="display:flex;align-items:baseline;position:relative;">
+        <span class="value" id="pointsDisplay">0</span>
+        <span class="unit">分</span>
+      </div>
+    </div>
+    <div>
+      <div class="total-min">累计工作</div>
+      <div class="total-min" style="font-size:16px;color:var(--text);" id="totalMinDisplay">0 分钟</div>
+    </div>
+  </div>
+
+  <!-- ===== 工作计时区 ===== -->
+  <div class="card" id="workCard">
+    <div class="card-title">
+      <span class="dot idle" id="statusDot"></span>
+      <span id="statusText">准备开始工作</span>
+    </div>
+    <div class="timer-display" id="timerDisplay">00:00</div>
+    <div class="work-buttons">
+      <button class="btn btn-start" id="btnStart" onclick="startWork()">▶ 开始工作</button>
+      <button class="btn btn-stop" id="btnStop" onclick="stopWork()" disabled>⏹ 结束工作</button>
+    </div>
+    <div class="session-info" id="sessionInfo"></div>
+  </div>
+
+  <!-- ===== 老虎机区域 ===== -->
+  <div class="card" id="slotCard">
+    <div class="card-title">🎰 老虎机抽奖</div>
+    <div class="slot-machine">
+      <div class="reels">
+        <div class="reel" id="reel0">
+          <div class="reel-strip" id="strip0"></div>
+        </div>
+        <div class="reel" id="reel1">
+          <div class="reel-strip" id="strip1"></div>
+        </div>
+        <div class="reel" id="reel2">
+          <div class="reel-strip" id="strip2"></div>
+        </div>
+      </div>
+      <div class="cost-info">
+        每次消耗 <span class="cost">50</span> 积分
+      </div>
+      <button class="btn-spin" id="btnSpin" onclick="spin()" disabled>
+        🎰 摇杆抽奖
+      </button>
+      <div class="result-area" id="resultArea"></div>
+    </div>
+  </div>
+
+  <!-- ===== 奖励规则表（可折叠） ===== -->
+  <div class="reward-table-toggle" onclick="toggleRewardTable()">
+    📋 查看奖励规则 ▼
+  </div>
+  <div class="reward-table" id="rewardTable">
+    <div class="tier">🏆 三连大奖（三个相同）</div>
+    🐯🐯🐯 金老虎 = <b>777</b> 分 &nbsp;|&nbsp; 💰💰💰 钱袋 = <b>666</b> 分<br>
+    💎💎💎 钻石 = <b>520</b> 分 &nbsp;|&nbsp; 📚📚📚 书本 = <b>333</b> 分<br>
+    ⏰⏰⏰ 闹钟 = <b>222</b> 分 &nbsp;|&nbsp; 🌱🌱🌱 树苗 = <b>150</b> 分
+    <div class="tier">🥈 对子奖（两个相同）</div>
+    含🐯🐯 = <b>111</b> 分 &nbsp;|&nbsp; 含💰💰 = <b>99</b> 分<br>
+    含💎💎 = <b>88</b> 分 &nbsp;|&nbsp; 含📚📚 = <b>77</b> 分<br>
+    含⏰⏰ = <b>66</b> 分 &nbsp;|&nbsp; 含🌱🌱 = <b>50</b> 分
+    <div class="tier">❌ 三个全不同 = 0 分</div>
+  </div>
+
+</div>
+
+<!-- ===== 设置弹窗 ===== -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <h3>⚙️ 积分设置</h3>
+    <div class="form-group">
+      <label>当前积分</label>
+      <input type="number" id="settingsPoints" min="0" value="0" placeholder="输入积分数量">
+      <div class="hint">修改后立即生效，会保存到浏览器</div>
+    </div>
+    <div class="form-group">
+      <label>累计工作分钟（仅统计展示）</label>
+      <input type="number" id="settingsMinutes" min="0" value="0" placeholder="输入累计分钟数">
+    </div>
+    <div class="modal-buttons">
+      <button class="btn-cancel" onclick="closeSettings()">取消</button>
+      <button class="btn-save" onclick="saveSettings()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== 常量与配置 ====================
+const ICONS = ['🐯', '💰', '💎', '📚', '⏰', '🌱'];
+const ICON_NAMES = ['金老虎', '钱袋', '钻石', '书本', '闹钟', '树苗'];
+
+// 三连大奖（三个相同）的奖励表，按图标索引
+const TRIPLE_REWARDS = [777, 666, 520, 333, 222, 150];
+// 对子奖（两个相同）的奖励表，按图标索引
+const PAIR_REWARDS = [111, 99, 88, 77, 66, 50];
+
+const SPIN_COST = 50;
+
+// ==================== 状态 ====================
+let totalPoints = 0;
+let totalWorkMinutes = 0; // 累计工作分钟数（仅展示用）
+let workStartTime = null;  // 工作开始时间戳(ms)
+let timerInterval = null;  // 计时器的 setInterval ID
+let elapsedSeconds = 0;    // 当前工作会话已过秒数
+let isWorking = false;
+let isSpinning = false;
+
+// ==================== 初始化 ====================
+function init() {
+  // 从 localStorage 加载数据
+  const savedPoints = localStorage.getItem('slot_points');
+  if (savedPoints !== null) {
+    totalPoints = parseInt(savedPoints) || 0;
+  }
+  const savedMinutes = localStorage.getItem('slot_total_work_minutes');
+  if (savedMinutes !== null) {
+    totalWorkMinutes = parseInt(savedMinutes) || 0;
+  }
+  updatePointsDisplay();
+  updateTotalMinDisplay();
+  updateSpinButton();
+  initStrips();
+}
+
+// ==================== 工作计时 ====================
+function startWork() {
+  if (isWorking) return;
+
+  isWorking = true;
+  workStartTime = Date.now();
+  elapsedSeconds = 0;
+
+  // UI 更新
+  document.getElementById('btnStart').disabled = true;
+  document.getElementById('btnStop').disabled = false;
+  document.getElementById('statusDot').className = 'dot working';
+  document.getElementById('statusText').textContent = '工作中…';
+  document.getElementById('timerDisplay').classList.add('working');
+  document.getElementById('sessionInfo').textContent = '';
+
+  // 工作中禁用老虎机，防止分心
+  if (!isSpinning) {
+    document.getElementById('btnSpin').disabled = true;
+  }
+
+  // 启动每秒计时
+  timerInterval = setInterval(() => {
+    elapsedSeconds = Math.floor((Date.now() - workStartTime) / 1000);
+    updateTimerDisplay();
+  }, 200); // 200ms 刷新保证显示及时
+}
+
+function stopWork() {
+  if (!isWorking) return;
+
+  // 停止计时
+  clearInterval(timerInterval);
+  timerInterval = null;
+  isWorking = false;
+
+  // 计算积分：只取完整分钟
+  const totalSeconds = Math.floor((Date.now() - workStartTime) / 1000);
+  const earnedMinutes = Math.floor(totalSeconds / 60);
+  const earnedPoints = earnedMinutes;
+
+  // 发放积分
+  if (earnedPoints > 0) {
+    totalPoints += earnedPoints;
+    totalWorkMinutes += earnedMinutes;
+    saveData();
+    updateTotalMinDisplay();
+    showPointsPop(earnedPoints);
+  }
+
+  // UI 重置
+  document.getElementById('btnStart').disabled = false;
+  document.getElementById('btnStop').disabled = true;
+  document.getElementById('statusDot').className = 'dot idle';
+  document.getElementById('statusText').textContent = '准备开始工作';
+  document.getElementById('timerDisplay').classList.remove('working');
+  document.getElementById('timerDisplay').textContent = '00:00';
+
+  // 显示本次结算信息
+  const totalSec = totalSeconds % 60;
+  const infoEl = document.getElementById('sessionInfo');
+  if (earnedMinutes > 0) {
+    infoEl.textContent = `✅ 本次工作 ${earnedMinutes}分${totalSec}秒 → +${earnedPoints} 积分`;
+    infoEl.style.color = 'var(--accent-green)';
+  } else {
+    infoEl.textContent = `⏳ 本次工作不足1分钟（${totalSeconds}秒），不计积分`;
+    infoEl.style.color = 'var(--text-secondary)';
+  }
+
+  updatePointsDisplay();
+  updateSpinButton();
+
+  workStartTime = null;
+  elapsedSeconds = 0;
+}
+
+function updateTimerDisplay() {
+  const mins = Math.floor(elapsedSeconds / 60);
+  const secs = elapsedSeconds % 60;
+  const display = String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+  document.getElementById('timerDisplay').textContent = display;
+}
+
+// ==================== 积分系统 ====================
+function updatePointsDisplay() {
+  document.getElementById('pointsDisplay').textContent = totalPoints;
+}
+
+function updateTotalMinDisplay() {
+  document.getElementById('totalMinDisplay').textContent = totalWorkMinutes + ' 分钟';
+}
+
+function updateSpinButton() {
+  const btn = document.getElementById('btnSpin');
+  if (isWorking) {
+    btn.disabled = true;
+    btn.textContent = '🔒 工作中，请先结束工作';
+  } else if (isSpinning) {
+    btn.disabled = true;
+    btn.textContent = '🎰 转盘中…';
+  } else if (totalPoints < SPIN_COST) {
+    btn.disabled = true;
+    btn.textContent = `😿 积分不足（需${SPIN_COST}分）`;
+  } else {
+    btn.disabled = false;
+    btn.textContent = '🎰 摇杆抽奖';
+  }
+}
+
+function saveData() {
+  localStorage.setItem('slot_points', totalPoints);
+  localStorage.setItem('slot_total_work_minutes', totalWorkMinutes);
+}
+
+// 积分变化弹出动画
+function showPointsPop(points) {
+  const bar = document.getElementById('pointsBar');
+  const display = document.getElementById('pointsDisplay');
+  const rect = display.getBoundingClientRect();
+
+  const pop = document.createElement('span');
+  pop.className = 'points-pop';
+  pop.textContent = (points >= 0 ? '+' : '') + points;
+  pop.style.color = points >= 0 ? 'var(--accent-green)' : 'var(--accent)';
+  pop.style.left = (rect.left + rect.width / 2 - 20) + 'px';
+  pop.style.top = (rect.top - 10) + 'px';
+  pop.style.position = 'fixed';
+  document.body.appendChild(pop);
+
+  setTimeout(() => pop.remove(), 1600);
+}
+
+// ==================== 老虎机逻辑 ====================
+
+// 每条滚动带的总格子数
+const STRIP_CELLS = 40;
+
+/**
+ * 初始化转盘显示（页面加载时调用）
+ */
+function initStrips() {
+  for (let i = 0; i < 3; i++) {
+    const strip = document.getElementById('strip' + i);
+    // 显示一排随机图标作为初始状态
+    let html = '';
+    for (let j = 0; j < 3; j++) {
+      html += `<div class="reel-cell">${ICONS[randomIcon()]}</div>`;
+    }
+    strip.innerHTML = html;
+    strip.style.transform = 'translateY(0)';
+  }
+}
+
+/**
+ * 为滚动动画构建图标队列
+ * @param {HTMLElement} stripEl - 滚动条元素
+ * @param {number} targetIcon - 最终要停住的图标索引
+ * @returns {number} 目标图标在队列中的位置（格子索引）
+ */
+function buildSpinStrip(stripEl, targetIcon) {
+  // 目标位置放在靠后（34~37），前面足够多的格子制造滚动距离感
+  const targetPos = 34 + Math.floor(Math.random() * 4);
+  let html = '';
+  for (let i = 0; i < STRIP_CELLS; i++) {
+    const iconIdx = (i === targetPos) ? targetIcon : randomIcon();
+    html += `<div class="reel-cell">${ICONS[iconIdx]}</div>`;
+  }
+  stripEl.innerHTML = html;
+  stripEl.style.transform = 'translateY(0)';
+  return targetPos;
+}
+
+/**
+ * 单条滚动动画（使用 ease-out quart 缓出）
+ * @param {HTMLElement} stripEl - 滚动条元素
+ * @param {number} targetOffset - 最终 translateY 值（负像素）
+ * @param {number} duration - 动画时长(ms)
+ * @returns {Promise<void>}
+ */
+function animateReel(stripEl, targetOffset, duration) {
+  return new Promise(resolve => {
+    const startTime = performance.now();
+    function frame(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1.0);
+      // ease-out quart: 快速起步 → 缓慢停稳
+      const eased = 1 - Math.pow(1 - progress, 4);
+      stripEl.style.transform = `translateY(${targetOffset * eased}px)`;
+      if (progress < 1.0) {
+        requestAnimationFrame(frame);
+      } else {
+        resolve();
+      }
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+/**
+ * 动画结束后：精简为仅显示结果的单格
+ */
+function settleStrip(stripEl, iconIndex) {
+  stripEl.innerHTML = `<div class="reel-cell">${ICONS[iconIndex]}</div>`;
+  stripEl.style.transform = 'translateY(0)';
+}
+
+/**
+ * 判定奖励
+ * @param {number} a - 第一格图标索引
+ * @param {number} b - 第二格图标索引
+ * @param {number} c - 第三格图标索引
+ * @returns {{ tier: number, reward: number, pairIcon?: number, desc: string }}
+ */
+function checkReward(a, b, c) {
+  if (a === b && b === c) {
+    return {
+      tier: 1,
+      reward: TRIPLE_REWARDS[a],
+      desc: `🎉 三连大奖！${ICON_NAMES[a]}×3`
+    };
+  }
+  if (a === b) {
+    return { tier: 2, reward: PAIR_REWARDS[a], pairIcon: a, desc: `🥈 对子奖！两个${ICON_NAMES[a]}` };
+  }
+  if (b === c) {
+    return { tier: 2, reward: PAIR_REWARDS[b], pairIcon: b, desc: `🥈 对子奖！两个${ICON_NAMES[b]}` };
+  }
+  if (a === c) {
+    return { tier: 2, reward: PAIR_REWARDS[a], pairIcon: a, desc: `🥈 对子奖！两个${ICON_NAMES[a]}` };
+  }
+  return { tier: 3, reward: 0, desc: '😅 三个全不同，未中奖' };
+}
+
+/**
+ * 随机生成一个图标索引（0~5）
+ */
+function randomIcon() {
+  return Math.floor(Math.random() * 6);
+}
+
+/**
+ * 点击摇杆 → 抽奖（异步滚动动画）
+ */
+async function spin() {
+  if (isSpinning) return;
+  if (isWorking) return;
+  if (totalPoints < SPIN_COST) return;
+
+  // 扣积分
+  isSpinning = true;
+  totalPoints -= SPIN_COST;
+  saveData();
+  updatePointsDisplay();
+  showPointsPop(-SPIN_COST);
+  updateSpinButton();
+  document.getElementById('resultArea').innerHTML = '';
+
+  // 预先生成最终结果
+  const finalIcons = [randomIcon(), randomIcon(), randomIcon()];
+
+  // 清除状态 + 进入 spinning
+  const reelEls = [0, 1, 2].map(i => document.getElementById('reel' + i));
+  reelEls.forEach(r => r.classList.remove('stopped', 'winner'));
+
+  // 构建三条滚动条，记录目标位置
+  const stripData = [0, 1, 2].map(i => {
+    const stripEl = document.getElementById('strip' + i);
+    const pos = buildSpinStrip(stripEl, finalIcons[i]);
+    return { stripEl, pos };
+  });
+
+  // 启动三格动画（同时起步，不同时长依次停止）
+  reelEls.forEach(r => r.classList.add('spinning'));
+  const cellHeight = reelEls[0].querySelector('.reel-cell').offsetHeight; // 动态取格高
+  const durations = [1800, 2300, 2800]; // 第1格先停 → 第2格 → 第3格
+  const settlePromises = stripData.map((s, i) => {
+    const targetPx = -(s.pos * cellHeight);
+    return animateReel(s.stripEl, targetPx, durations[i]).then(() => {
+      // 停稳：去模糊 + 弹跳效果
+      reelEls[i].classList.remove('spinning');
+      reelEls[i].classList.add('stopped');
+      setTimeout(() => reelEls[i].classList.remove('stopped'), 350);
+      // 精简为单格显示
+      settleStrip(s.stripEl, finalIcons[i]);
+    });
+  });
+
+  await Promise.all(settlePromises);
+  onSpinComplete(finalIcons[0], finalIcons[1], finalIcons[2]);
+}
+
+function onSpinComplete(a, b, c) {
+  isSpinning = false;
+  const result = checkReward(a, b, c);
+
+  const reelEls = [0, 1, 2].map(i => document.getElementById('reel' + i));
+
+  // 高亮中奖格子
+  if (result.tier === 1) {
+    reelEls.forEach(r => r.classList.add('winner'));
+  } else if (result.tier === 2) {
+    if (a === b) { reelEls[0].classList.add('winner'); reelEls[1].classList.add('winner'); }
+    if (b === c) { reelEls[1].classList.add('winner'); reelEls[2].classList.add('winner'); }
+    if (a === c) { reelEls[0].classList.add('winner'); reelEls[2].classList.add('winner'); }
+  }
+
+  // 发放奖励
+  if (result.reward > 0) {
+    totalPoints += result.reward;
+    saveData();
+    showPointsPop(result.reward);
+  }
+
+  // 显示结果
+  const area = document.getElementById('resultArea');
+  let msgClass = 'result-lose';
+  if (result.tier === 1) msgClass = 'result-bigwin';
+  else if (result.tier === 2) msgClass = 'result-win';
+
+  const rewardText = result.reward > 0
+    ? `${result.desc}<br>获得 <b>+${result.reward}</b> 积分！`
+    : result.desc;
+
+  area.innerHTML = `<div class="result-msg ${msgClass}">${rewardText}</div>`;
+
+  // 中奖粒子特效
+  if (result.reward > 0) {
+    spawnParticles(result.tier === 1 ? 18 : 8);
+  }
+
+  updatePointsDisplay();
+  updateSpinButton();
+
+  // 3秒后清除高亮
+  setTimeout(() => {
+    reelEls.forEach(r => r.classList.remove('winner'));
+  }, 3000);
+}
+
+// ==================== 粒子特效 ====================
+function spawnParticles(count) {
+  const emojis = ['✨', '🌟', '💫', '🎉', '🎊', '💰', '⭐'];
+  const centerX = window.innerWidth / 2;
+  const centerY = window.innerHeight / 2;
+
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      const particle = document.createElement('span');
+      particle.className = 'particle';
+      particle.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      particle.style.left = centerX + 'px';
+      particle.style.top = centerY + 'px';
+      // 随机飞散方向
+      const angle = Math.random() * Math.PI * 2;
+      const distance = 80 + Math.random() * 200;
+      particle.style.setProperty('--dx', Math.cos(angle) * distance + 'px');
+      particle.style.setProperty('--dy', Math.sin(angle) * distance + 'px');
+      document.body.appendChild(particle);
+
+      setTimeout(() => particle.remove(), 1300);
+    }, i * 30);
+  }
+}
+
+// ==================== 奖励表折叠 ====================
+function toggleRewardTable() {
+  const table = document.getElementById('rewardTable');
+  const toggle = document.querySelector('.reward-table-toggle');
+  if (table.classList.contains('show')) {
+    table.classList.remove('show');
+    toggle.textContent = '📋 查看奖励规则 ▼';
+  } else {
+    table.classList.add('show');
+    toggle.textContent = '📋 收起奖励规则 ▲';
+  }
+}
+
+// ==================== 设置功能 ====================
+function openSettings() {
+  if (isWorking) {
+    alert('工作中无法修改积分，请先结束工作！');
+    return;
+  }
+  if (isSpinning) {
+    alert('转盘滚动中，请等待完成后再修改积分！');
+    return;
+  }
+  document.getElementById('settingsPoints').value = totalPoints;
+  document.getElementById('settingsMinutes').value = totalWorkMinutes;
+  document.getElementById('settingsModal').classList.add('show');
+}
+
+function closeSettings() {
+  document.getElementById('settingsModal').classList.remove('show');
+}
+
+function saveSettings() {
+  const newPoints = parseInt(document.getElementById('settingsPoints').value);
+  const newMinutes = parseInt(document.getElementById('settingsMinutes').value);
+
+  if (isNaN(newPoints) || newPoints < 0) {
+    alert('请输入有效的积分数量（0 或正整数）！');
+    return;
+  }
+  if (isNaN(newMinutes) || newMinutes < 0) {
+    alert('请输入有效的累计分钟数（0 或正整数）！');
+    return;
+  }
+
+  totalPoints = newPoints;
+  totalWorkMinutes = newMinutes;
+  saveData();
+  updatePointsDisplay();
+  updateTotalMinDisplay();
+  updateSpinButton();
+  closeSettings();
+}
+
+// 点击弹窗遮罩层关闭
+document.getElementById('settingsModal').addEventListener('click', function(e) {
+  if (e.target === this) {
+    closeSettings();
+  }
+});
+
+// ==================== 启动 ====================
+init();
+</script>
+
+</body>
+</html>
